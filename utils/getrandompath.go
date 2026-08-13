@@ -3,12 +3,16 @@ package utils
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"math/rand"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
+
+	"gitee.com/ggtony/folder-scan/filescan"
 )
 
 var ImageData []byte
@@ -17,22 +21,92 @@ var Name string
 var CacheLock sync.RWMutex
 
 type Myfile struct {
-	Path  string `json:"path"`
-	Ftype string `json:"type"`
+	filescan.FileMap
 }
 type TrueFilelist struct {
 	RootPath string   `json:"rootpath"`
 	Files    []Myfile `json:"filelist"`
 }
+type RIConfig struct {
+	RootPath        string `json:"image_root_path"` //图片的根目录
+	RICPath         string //用于保存配置文件，目前包含扫描的根目录，后续会增加，文件列表//通过环境变量设置
+	FileListLoction string `json:"filelist_path"` //文件列表的路径
+	FileListDir     string //文件列表父路径
+}
 
-func RandomImagePath(jsonlocation string) string {
+// 通过环境变量初始化得到配置，较为关键的是Ipath，扫描图片的根目录,其余你可以运行后看看
+// 所有变量分别为RICPATH:设置文件路径，IPATH：扫描图片的根目录，FLIST_DIR:扫描结果储存的位置，当然，你可以手动指定这几个变量的值，或者重新实现它
+func InitRC() *RIConfig {
+	configpath := os.Getenv("RICPATH")
+
+	if configpath == "" {
+
+		configpath = "config/RIConfig.json"
+		log.Printf("环境变量RICONFIG未设置,回退为默认位置%s", configpath)
+	}
+	//遵循环境变量
+
+	iamgerootpath := os.Getenv("IPATH")
+	filelistdir := os.Getenv("FLIST_DIR")
+
+	if iamgerootpath == "" {
+		iamgerootpath = "/app/images"
+		log.Printf("环境变量IPath未设置,回退为默认位置%s", iamgerootpath)
+	}
+
+	if filelistdir == "" {
+		filelistdir = "filelist"
+		log.Printf("环境变量FLIST_DIR未设置,回退为默认位置%s", filelistdir)
+	}
+	RIC := &RIConfig{
+		RootPath:    iamgerootpath,
+		RICPath:     configpath,
+		FileListDir: filelistdir,
+	}
+	_, err := os.Stat(configpath)
+	if os.IsNotExist(err) {
+
+		tmp := filepath.Dir(configpath)
+
+		if !IsExists(tmp) {
+			err1 := os.MkdirAll(tmp, 0755)
+			log.Printf("配置文件不存在,创建配置文件目录%s", tmp)
+			if err1 != nil {
+				log.Printf("创建配置文件目录失败,异常:%s\n", err1.Error())
+				os.Exit(1)
+			}
+
+		}
+		RIC.WriteOut()
+	}
+	return RIC
+}
+
+// 读取本地存储文件
+func (RICO *RIConfig) ReadConfig(RICpath string) {
+
+	jconfig, err := os.ReadFile(RICpath)
+	if err != nil {
+		log.Fatal(err.Error())
+	}
+	err = json.Unmarshal(jconfig, RICO)
+	log.Printf("测试-%v", RICO)
+	if err != nil {
+		log.Fatal(err.Error())
+	}
+
+}
+func (RICO *RIConfig) RandomImagePath() string {
 	//读取json文件
 	CacheLock.Lock()
-	jsonfile, _ := os.ReadFile(jsonlocation)
+	//获取文件列表位置
+	RICO.GetJsonPath()
+
+	jsonfile, _ := os.ReadFile(RICO.FileListLoction)
 	CacheLock.Unlock()
 	if jsonfile == nil {
-		GenJsonFile()
-		jsonfile, _ = os.ReadFile(jsonlocation)
+		RICO.GenJsonFile()
+		jsonfile, _ = os.ReadFile(RICO.FileListLoction)
 
 		//generate json file
 		//		utils.GenJsonFile()
@@ -41,7 +115,7 @@ func RandomImagePath(jsonlocation string) string {
 
 	FileList := TrueFilelist{
 		RootPath: "",
-		Files:    []Myfile{},
+		Files:    nil,
 	}
 	err := json.Unmarshal(jsonfile, &FileList)
 	if err != nil || len(FileList.Files) == 0 {
@@ -53,8 +127,9 @@ func RandomImagePath(jsonlocation string) string {
 	//读取json文件，返回图片路径
 
 }
-func ReadOneFile() error {
-	Ipath := RandomImagePath(GetJsonPath())
+func (RICO *RIConfig) ReadOneFile() error {
+
+	Ipath := RICO.RandomImagePath()
 	if Ipath == "null" {
 		return errors.New("图片列表为空,请检查json文件是否存在或是否正确")
 
@@ -84,22 +159,22 @@ func GetFile() ([]byte, string, string) {
 }
 
 // StartAutoRefresh 启动定时缓存刷新
-func StartAutoRefresh(interval time.Duration) {
+func (RICO *RIConfig) StartAutoRefresh(interval time.Duration) {
 	go func() {
 		ticker := time.NewTicker(interval)
 		for range ticker.C {
-			if err := ReadOneFile(); err != nil {
+			if err := RICO.ReadOneFile(); err != nil {
 				os.Stdout.WriteString("缓存刷新失败：" + err.Error())
 			}
 		}
 	}()
 }
-func RefreshFilelist(interval time.Duration) {
+func (RICO *RIConfig) RefreshFilelist(interval time.Duration) {
 	go func() {
 		ticker := time.NewTicker(interval)
 		for range ticker.C {
 			os.Stdout.WriteString("刷新图片列表...")
-			GenJsonFile()
+			RICO.GenJsonFile()
 			os.Stdout.WriteString("图片列表已刷新")
 		}
 	}()
