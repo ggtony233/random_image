@@ -29,14 +29,3 @@ func RandomImage(w http.ResponseWriter, r *http.Request) {
 	}
 
 }
-func Refresh(w http.ResponseWriter, r *http.Request) {
-	// 调用刷新函数
-	err := utils.ReadOneFile()
-	if err != nil {
-		log.Printf("%s", err.Error())
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-	w.Write([]byte("刷新成功"))
-
-}

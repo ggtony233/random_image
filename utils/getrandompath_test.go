@@ -7,6 +7,7 @@ import (
 )
 
 func TestGenFileName(t *testing.T) {
+
 	filename := GenFileName("/a/b/c/d/f/e/g.xxx")
 	t.Log(filename)
 	if filename != "eg.xxx" {
@@ -14,16 +15,19 @@ func TestGenFileName(t *testing.T) {
 	}
 }
 func TestReadOneFile(t *testing.T) {
-	jsondata, _ := os.ReadFile(GetJsonPath())
+	RIC := InitRC()
+	RIC.GetJsonPath()
+	RIC.RootPath = "/home/ggtony/ShareLibrar/Images"
+	RIC.WriteOut()
+	jsondata, _ := os.ReadFile(RIC.FileListLoction)
 	FileList := TrueFilelist{
 		RootPath: "",
-		Files:    []Myfile{},
+		Files:    nil,
 	}
 	json.Unmarshal(jsondata, &FileList)
-	FileList.Files = []Myfile{}
 	data, _ := json.Marshal(FileList)
-	os.WriteFile(GetJsonPath(), data, 0644)
-	err := ReadOneFile()
+	os.WriteFile(RIC.FileListLoction, data, 0644)
+	err := RIC.ReadOneFile()
 	if err != nil {
 		t.Error(err)
 	}

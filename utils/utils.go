@@ -1,60 +1,57 @@
 package utils
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"gitee.com/ggtony/folder-scan/filescan"
-	"gitee.com/ggtony/folder-scan/task"
 	"log"
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"sync"
+
+	"gitee.com/ggtony/folder-scan/filescan"
+	"gitee.com/ggtony/folder-scan/task"
 )
 
-type RIConfig struct {
-	RootPath string `json:"image_root_path"`
-}
-
-// 获取配置文件路径
-func configRead() string {
-	file, err := os.ReadFile("config/RIConfig.json")
-
+func (RICO *RIConfig) WriteOut() {
+	JByte, _ := json.Marshal(RICO)
+	err := os.WriteFile(RICO.RICPath, JByte, 0644)
+	// //err = os.WriteFile("config/RIConfig.json", []byte(`{"image_root_path":"/WindowsData/Windows Data/Picture/水淼Aqua 213套合集[48.9G]"}`), 0644)
 	if err != nil {
-		log.Printf("读取配置文件失败,异常:%s\n", err.Error())
+		log.Printf("创建配置文件失败,异常:%s\n", err.Error())
+		os.Exit(1)
 	}
-	var ImageDir RIConfig
-	err = json.Unmarshal(file, &ImageDir)
-	if err != nil {
-		panic(err)
-	}
-
-	return ImageDir.RootPath
+	log.Println("初始化配置文件")
 }
 
 // 获取json文件名(路径)
-func GetJsonPath() string {
-	if !IsExists("filelist") {
-		err := os.MkdirAll("filelist", 0755)
+func (RICO *RIConfig) GetJsonPath() {
+	if !IsExists(RICO.FileListDir) {
+		err := os.MkdirAll(RICO.FileListDir, 0755)
 		if err != nil {
 			panic(err)
 		}
 	}
 	//return "filelist/" + strings.ReplaceAll(configRead(), "/", "_") + ".json"
 	//return strings.ReplaceAll("/app/images", "/", "_") + ".json"
-	root := filepath.Clean(configRead())
-	safedir := strings.ReplaceAll(root, string(os.PathSeparator), "_")
-	safedir = strings.ReplaceAll(safedir, ":", "_")
-	return filepath.Join("filelist", safedir+".json")
+
+	// safedir := strings.ReplaceAll(RICO.RootPath, string(os.PathSeparator), "_")
+	// safedir = strings.ReplaceAll(safedir, ":", "_")
+	// return filepath.Join(RICO.FileListLoction, safedir+".json")
+	if RICO.FileListLoction == "" {
+		hash := sha256.Sum256([]byte(RICO.RootPath))
+		RICO.FileListLoction = filepath.Join(RICO.FileListDir, hex.EncodeToString(hash[:])+".json")
+	}
 }
 
 // 生成json文件
-func GenJsonFile() {
-	fpath := filepath.Clean(configRead())
+func (RICO *RIConfig) GenJsonFile() {
+	fpath := filepath.Clean(RICO.RootPath)
 	//fpath := "/app/images
 
-	outputname := GetJsonPath()
+	RICO.GetJsonPath()
 	var wg sync.WaitGroup
 	log.Printf("开始扫描目录:%s\n", fpath)
 	Root := filescan.New(fpath)
@@ -70,12 +67,12 @@ func GenJsonFile() {
 	flist := make([]filescan.FileMap, 100000)
 	L := filescan.Field(&Root, flist, 100000, "Image", fpath)
 	var outputfile struct {
-		Rootpath string             `json:"rootpath"` //根目录路径
-		Filelist []filescan.FileMap `json:"filelist"` //文件列表
+		Files []filescan.FileMap `json:"filelist"`
 
+		RootPath string `json:"rootpath"`
 	}
-	outputfile.Filelist = flist[:L]
-	outputfile.Rootpath = Root.RootDir
+	outputfile.Files = flist[:L]
+	outputfile.RootPath = RICO.RootPath
 	result, err = json.Marshal(outputfile)
 	if err != nil {
 		fmt.Printf("Map转化为byte数组失败,异常:%s\n", err)
@@ -83,7 +80,7 @@ func GenJsonFile() {
 	}
 	CacheLock.Lock()
 	defer CacheLock.Unlock()
-	err = os.WriteFile(outputname, result, 0644)
+	err = os.WriteFile(RICO.FileListLoction, result, 0644)
 	if err != nil {
 		panic(err)
 	}
