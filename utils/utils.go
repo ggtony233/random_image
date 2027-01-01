@@ -13,6 +13,7 @@ import (
 
 	"gitee.com/ggtony/folder-scan/filescan"
 	"gitee.com/ggtony/folder-scan/task"
+	zs "github.com/ggtony233/RW_zstd/pkg/rwbyzstd"
 )
 
 func (RICO *RIConfig) WriteOut() {
@@ -78,9 +79,12 @@ func (RICO *RIConfig) GenJsonFile() {
 		fmt.Printf("Map转化为byte数组失败,异常:%s\n", err)
 		panic(err)
 	}
+	//添加后缀，避免大量更改
+	RICO.FileListLoction += ".zst"
 	CacheLock.Lock()
 	defer CacheLock.Unlock()
-	err = os.WriteFile(RICO.FileListLoction, result, 0644)
+	err = zs.Zsave(result, RICO.FileListLoction)
+	//	err = os.WriteFile(RICO.FileListLoction, result, 0644)
 	if err != nil {
 		panic(err)
 	}

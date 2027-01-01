@@ -1,2 +1,6 @@
-gitee.com/ggtony/folder-scan v0.0.1 h1:3INHfrNCdv9a617rctKGcnK9DCNhUjppf4gQYPa55UI=
-gitee.com/ggtony/folder-scan v0.0.1/go.mod h1:s4Fz58AC+/77Ec8aSKKHwuJVi9P6N69qa4I+LT0A3v4=
+gitee.com/ggtony/folder-scan v0.0.2 h1:4BnSfDRC/YlHluz+bKDW+XOXXqje4IqwpAODJopSJI0=
+gitee.com/ggtony/folder-scan v0.0.2/go.mod h1:s4Fz58AC+/77Ec8aSKKHwuJVi9P6N69qa4I+LT0A3v4=
+github.com/ggtony233/RW_zstd v0.0.1 h1:sMymP4+gjSvFD68vsv5f1xiPOWJAHOw9nskeg+k/Jyo=
+github.com/ggtony233/RW_zstd v0.0.1/go.mod h1:xMt7L05t3kE4c1CbacsRiRNg9HVdElBKDH0BmKx1VW8=
+github.com/klauspost/compress v1.21.0 h1:sGk6j2IOVftytfzKQhHFlCqk29knNsn5S4tp4k0vNGw=
+github.com/klauspost/compress v1.21.0/go.mod h1:LUdAzn7YLVvxLpc7y3V1m40wESHTgc1422pwwBSKYuI=

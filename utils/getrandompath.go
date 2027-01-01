@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"gitee.com/ggtony/folder-scan/filescan"
+	zs "github.com/ggtony233/RW_zstd/pkg/rwbyzstd"
 )
 
 var ImageData []byte
@@ -102,11 +103,11 @@ func (RICO *RIConfig) RandomImagePath() string {
 	//获取文件列表位置
 	RICO.GetJsonPath()
 
-	jsonfile, _ := os.ReadFile(RICO.FileListLoction)
+	jsonfile, _ := zs.ZLoad(RICO.FileListLoction)
 	CacheLock.Unlock()
 	if jsonfile == nil {
 		RICO.GenJsonFile()
-		jsonfile, _ = os.ReadFile(RICO.FileListLoction)
+		jsonfile, _ = zs.ZLoad(RICO.FileListLoction)
 
 		//generate json file
 		//		utils.GenJsonFile()
