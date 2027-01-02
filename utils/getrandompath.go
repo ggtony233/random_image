@@ -20,6 +20,7 @@ var ImageData []byte
 var Type string
 var Name string
 var CacheLock sync.RWMutex
+var FileList TrueFilelist
 
 type Myfile struct {
 	filescan.FileMap
@@ -97,7 +98,7 @@ func (RICO *RIConfig) ReadConfig(RICpath string) {
 	}
 
 }
-func (RICO *RIConfig) RandomImagePath() string {
+func (RICO *RIConfig) LoadImagePath() {
 	//读取json文件
 	CacheLock.Lock()
 	//获取文件列表位置
@@ -114,19 +115,19 @@ func (RICO *RIConfig) RandomImagePath() string {
 		//		jsonfile, _ = os.ReadFile(jsonlocation)
 	}
 
-	FileList := TrueFilelist{
-		RootPath: "",
-		Files:    nil,
-	}
 	err := json.Unmarshal(jsonfile, &FileList)
 	if err != nil || len(FileList.Files) == 0 {
-		return "null"
+		panic(err)
 	}
-	r := rand.New(rand.NewSource(time.Now().UnixNano()))
-	return FileList.RootPath + FileList.Files[r.Intn(len(FileList.Files))].Path
+	//	r := rand.New(rand.NewSource(time.Now().UnixNano()))
+	//return FileList.RootPath + FileList.Files[r.Intn(len(FileList.Files))].Path
 	//如果每天只展示一张图片，则直接读取json文件，否则运行json生成函数，并写入json文件
 	//读取json文件，返回图片路径
 
+}
+func (RICO *RIConfig) RandomImagePath() string {
+	r := rand.New(rand.NewSource(time.Now().UnixNano()))
+	return FileList.RootPath + FileList.Files[r.Intn(len(FileList.Files))].Path
 }
 func (RICO *RIConfig) ReadOneFile() error {
 
@@ -176,6 +177,7 @@ func (RICO *RIConfig) RefreshFilelist(interval time.Duration) {
 		for range ticker.C {
 			os.Stdout.WriteString("刷新图片列表...")
 			RICO.GenJsonFile()
+			RICO.LoadImagePath()
 			os.Stdout.WriteString("图片列表已刷新")
 		}
 	}()

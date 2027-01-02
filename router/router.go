@@ -3,8 +3,9 @@ package router
 import (
 	"log"
 	"net/http"
-	"process"
 	"time"
+
+	"github.com/ggtony233/random_image/process"
 
 	"github.com/ggtony233/random_image/utils"
 )
@@ -12,7 +13,9 @@ import (
 func Router() {
 
 	RC := utils.InitRC()
+
 	RC.ReadConfig(RC.RICPath)
+	RC.LoadImagePath()
 	RC.ReadOneFile()
 	utils.Log("初始化文件读取完成")
 	RC.StartAutoRefresh(10 * time.Minute)
